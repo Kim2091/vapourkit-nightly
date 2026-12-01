@@ -143,6 +143,10 @@ jobs:
           # alphanumerics, and none may be empty
           branch_tag=$(printf '%s' "$VK_SUFFIX" | tr -cs 'A-Za-z0-9' '.' | sed 's/\.$//')
           npm version "${version}-nightly${branch_tag}.${{ needs.setup.outputs.date }}" --no-git-tag-version
+      # The AppImage carries the Linux API 3 bridge, which build:linux
+      # compiles (scripts/buildApi3Bridge.ts), as Vapourkit's own CI does.
+      - name: Install the API 3 bridge build tools
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends meson ninja-build g++
       - name: Build Linux AppImage (retry transient downloads)
         shell: bash
         run: |
