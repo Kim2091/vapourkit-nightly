@@ -2,7 +2,12 @@ name: Nightly Release
 
 on:
   schedule:
+    # main's nightly
     - cron: "0 23 * * *"
+    # dev's nightly, published under nightly-dev-<date>. The branch is picked
+    # from which of these schedules fired: keep this time in step with the
+    # '30 23 * * *' in env below.
+    - cron: "30 23 * * *"
   workflow_dispatch:
     inputs:
       branch:
@@ -11,10 +16,12 @@ on:
         required: false
 
 env:
-  VK_BRANCH: ${{ inputs.branch || 'main' }}
-  # Empty for main, "-<branch>" otherwise, so a feature-branch build never
-  # overwrites the regular nightly's tag or assets
-  VK_SUFFIX: ${{ (inputs.branch && inputs.branch != 'main') && format('-{0}', inputs.branch) || '' }}
+  # A manual run builds the branch it was given; the dev schedule builds dev;
+  # anything else builds main.
+  VK_BRANCH: ${{ inputs.branch || (github.event.schedule == '30 23 * * *' && 'dev') || 'main' }}
+  # Empty for main, "-<branch>" otherwise, so a dev or feature-branch build
+  # never overwrites the regular nightly's tag or assets
+  VK_SUFFIX: ${{ (inputs.branch && inputs.branch != 'main') && format('-{0}', inputs.branch) || (!inputs.branch && github.event.schedule == '30 23 * * *') && '-dev' || '' }}
 
 jobs:
   setup:
@@ -61,7 +68,7 @@ jobs:
           git -C vapourkit checkout --detach FETCH_HEAD
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
       - name: Install dependencies (retry transient downloads)
         shell: pwsh
         run: |
@@ -77,7 +84,10 @@ jobs:
         run: |
           cd vapourkit
           version=$(node -p "require('./package.json').version")
-          npm version "${version}-nightly.${{ needs.setup.outputs.date }}" --no-git-tag-version
+          # "-feature/x" -> ".feature.x": semver prerelease identifiers allow only
+          # alphanumerics, and none may be empty
+          branch_tag=$(printf '%s' "$VK_SUFFIX" | tr -cs 'A-Za-z0-9' '.' | sed 's/\.$//')
+          npm version "${version}-nightly${branch_tag}.${{ needs.setup.outputs.date }}" --no-git-tag-version
       - name: Build Windows packages (retry transient downloads)
         shell: pwsh
         run: |
@@ -115,7 +125,7 @@ jobs:
           git -C vapourkit checkout --detach FETCH_HEAD
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
       - name: Install dependencies (retry transient downloads)
         shell: bash
         run: |
@@ -129,7 +139,10 @@ jobs:
         run: |
           cd vapourkit
           version=$(node -p "require('./package.json').version")
-          npm version "${version}-nightly.${{ needs.setup.outputs.date }}" --no-git-tag-version
+          # "-feature/x" -> ".feature.x": semver prerelease identifiers allow only
+          # alphanumerics, and none may be empty
+          branch_tag=$(printf '%s' "$VK_SUFFIX" | tr -cs 'A-Za-z0-9' '.' | sed 's/\.$//')
+          npm version "${version}-nightly${branch_tag}.${{ needs.setup.outputs.date }}" --no-git-tag-version
       - name: Build Linux AppImage (retry transient downloads)
         shell: bash
         run: |
