@@ -20,14 +20,14 @@ jobs:
   build-windows:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: Kim2091/vapourkit
           ref: ${{ inputs.ref }}
           path: vapourkit
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 24
       - name: Report build source
         shell: bash
         run: |
@@ -81,7 +81,7 @@ jobs:
           ls -la release-assets
           test -n "$(find release-assets -maxdepth 1 -type f -name '*.exe' -print -quit)"
           test -n "$(find release-assets -maxdepth 1 -type f -name '*.7z' -print -quit)"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: vapourkit-windows
           path: release-assets/*
@@ -91,14 +91,14 @@ jobs:
   build-linux:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: Kim2091/vapourkit
           ref: ${{ inputs.ref }}
           path: vapourkit
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 24
       - name: Report build source
         shell: bash
         run: |
@@ -137,7 +137,7 @@ jobs:
           mkdir -p release-assets
           cp "$appimage" "release-assets/Vapourkit-${version}-x86_64.AppImage"
           ls -la release-assets
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: vapourkit-linux
           path: release-assets/*.AppImage

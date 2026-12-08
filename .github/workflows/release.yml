@@ -32,7 +32,7 @@ jobs:
       commits: ${{ steps.get_commits.outputs.commits }}
       date: ${{ steps.current-time.outputs.formattedTime }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Check out the Vapourkit branch
@@ -41,10 +41,10 @@ jobs:
           git submodule update --init --recursive --remote
           git -C vapourkit fetch origin "$VK_BRANCH"
           git -C vapourkit checkout --detach FETCH_HEAD
-      - uses: josStorer/get-current-time@v2.0.1
+      - name: Get the date
         id: current-time
-        with:
-          format: YYYY-MM-DD
+        shell: bash
+        run: echo "formattedTime=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
       - name: Get commits from the last 24 hours
         id: get_commits
         shell: bash
@@ -59,14 +59,14 @@ jobs:
     if: ${{ needs.setup.outputs.commits || github.event_name == 'workflow_dispatch' }}
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Check out the Vapourkit branch
         shell: bash
         run: |
           git submodule update --init --recursive --remote
           git -C vapourkit fetch origin "$VK_BRANCH"
           git -C vapourkit checkout --detach FETCH_HEAD
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
       - name: Install dependencies (retry transient downloads)
@@ -105,7 +105,7 @@ jobs:
           find vapourkit/release -maxdepth 1 -type f -iname '*.exe' ! -iname '*.blockmap' -exec cp {} "release-assets/Vapourkit-windows-nightly${{ env.VK_SUFFIX }}-${{ needs.setup.outputs.date }}.exe" \;
           find vapourkit/release -maxdepth 1 -type f -iname '*.7z' -exec cp {} "release-assets/Vapourkit-windows-nightly${{ env.VK_SUFFIX }}-${{ needs.setup.outputs.date }}.7z" \;
           test -n "$(find release-assets -maxdepth 1 -type f -name '*.exe' -print -quit)"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: nightly-windows
           path: release-assets/*
@@ -116,14 +116,14 @@ jobs:
     if: ${{ needs.setup.outputs.commits || github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Check out the Vapourkit branch
         shell: bash
         run: |
           git submodule update --init --recursive --remote
           git -C vapourkit fetch origin "$VK_BRANCH"
           git -C vapourkit checkout --detach FETCH_HEAD
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
       - name: Install dependencies (retry transient downloads)
@@ -162,7 +162,7 @@ jobs:
           test -n "$appimage"
           mkdir -p release-assets
           cp "$appimage" "release-assets/Vapourkit-linux-nightly${{ env.VK_SUFFIX }}-${{ needs.setup.outputs.date }}.AppImage"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: nightly-linux
           path: release-assets/*.AppImage
@@ -175,7 +175,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Check out the Vapourkit branch
@@ -184,7 +184,7 @@ jobs:
           git submodule update --init --recursive --remote
           git -C vapourkit fetch origin "$VK_BRANCH"
           git -C vapourkit checkout --detach FETCH_HEAD
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: release-assets
           merge-multiple: true
